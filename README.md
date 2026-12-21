@@ -30,9 +30,10 @@ Run commands from the repository root:
 python scripts/inspect_data.py data
 python src/data/build_manifest.py data/inpainting_exchange
 python src/data/validate_pairs.py
+python src/data/audit_dataset.py
 ```
 
-The manifest builder uses filename-based matching. Review the resulting manifest and validate image/mask pairings before using it for localization metrics.
+The manifest builder uses filename-based matching. The audit writes a per-record eligibility file at `manifests/inp_x_pairing_audit.csv` and a summary at `manifests/data_validation_report.md`. Review pairings before localization evaluation.
 
 ## Planned detector evaluation
 
