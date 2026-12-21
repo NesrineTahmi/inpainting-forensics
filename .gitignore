@@ -1,0 +1,26 @@
+# Local data and generated indexes
+/data/
+/manifests/*.csv
+!/manifests/README.md
+
+# Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# Model weights and checkpoints
+*.pth
+*.pt
+*.ckpt
+*.safetensors
+*.onnx
+
+# Generated outputs
+/experiments/results/**
+!/experiments/results/.gitkeep
+/reports/figures/**
+!/reports/figures/.gitkeep
+/reports/tables/**
+!/reports/tables/.gitkeep

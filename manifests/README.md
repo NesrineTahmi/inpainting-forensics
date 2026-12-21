@@ -1,0 +1,1 @@
+`inp_x_manifest.csv` is generated locally by `python src/data/build_manifest.py data/inpainting_exchange` and is ignored by Git because it is derived from the dataset. Review and validate pairings before evaluation.
