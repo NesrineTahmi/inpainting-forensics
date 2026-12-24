@@ -24,3 +24,5 @@ __pycache__/
 !/reports/figures/.gitkeep
 /reports/tables/**
 !/reports/tables/.gitkeep
+
+.local_models/
