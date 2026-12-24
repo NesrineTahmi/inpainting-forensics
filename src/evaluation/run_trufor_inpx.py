@@ -126,7 +126,7 @@ def build_model(model_path: Path, device: torch.device):
     cfg.TEST.MODEL_FILE = str(model_path.resolve())
     cfg.freeze()
 
-    checkpoint = torch.load(str(model_path), map_location=device)
+    checkpoint = torch.load(str(model_path), map_location=device, weights_only=False)
     if "state_dict" not in checkpoint:
         raise KeyError("Expected the official TruFor checkpoint to contain 'state_dict'.")
     model = myEncoderDecoder(cfg=cfg)
