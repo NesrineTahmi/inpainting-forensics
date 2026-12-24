@@ -11,7 +11,13 @@ The supplied `predictions.csv` contains 2,088 records plus its header: 1,024 val
 
 ## Image-level score observations
 
-For each record, compare TruFor's image-level score for the edited image with the score for its paired original. The following percentages are simple paired comparisons, not thresholded accuracy or a standard benchmark metric.
+### What the score means
+
+TruFor's detection head returns a raw logit, \(z\). The runner converts it to a score with the sigmoid function
+
+The score ranges from 0 to 1. Higher values mean the model leans more toward classifying the whole image as manipulated. It is a probability-like model score, not necessarily a calibrated real-world probability: for example, 0.8 should not be read as a verified 80% chance of manipulation. This image-level score is separate from TruFor's pixel-level localization map.
+
+For each record, compare the edited image's image-level score with the score for its paired original. “Exchanged score > original” means TruFor assigned the exchanged image a higher whole-image manipulation score than its paired original; “standard score > original” means the same for the standard edit. The following percentages are simple paired comparisons, not thresholded accuracy or a standard benchmark metric.
 
 | Split | Records | Mean original score | Mean standard score | Mean exchanged score | Standard > original | Exchanged > original |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
