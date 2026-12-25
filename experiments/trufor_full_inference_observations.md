@@ -72,6 +72,10 @@ The exchanged maps localize edits substantially better than the standard maps in
 
 Exchanged localization is strongest on CelebAHQ, OpenImages, and SUN_RGBD, and notably weaker on CityScapes. This dataset variation should stay visible in any overall result.
 
+### Qualitative sanity check
+
+Reviewed 14 test figures selected from the lowest- and highest-mask-AP records for each dataset and edit variant. High-AP examples generally show TruFor activation overlapping the mask, which supports the map/mask alignment and foreground polarity. Low-AP examples show visible misses and false activations; for example, the CityScapes record `aachen_000047_000019_instance049` has a small mask at the right edge while the strongest map activations occur elsewhere. This is consistent with the low per-image metrics. The spot check found no repeated map/mask offset, but it is not an exhaustive visual review.
+
 ## Interpretation and limits
 
 The image-level results show a strong exchanged-versus-standard difference. The exchanged variant has good overall detection ranking and localization in three of the four datasets. The standard variant is weak on both tasks overall. Dataset variation is substantial, particularly for CityScapes exchanged localization and standard-image detection. Repeated original images mean record-wise classification comparisons are not all independent. The standard detection threshold (0.05) and both mask thresholds (0.30) hit the lower edge of their search grids, so report fixed-threshold metrics alongside them and avoid presenting those values as proven optima. The exchanged detection threshold of 0.75 is an interior grid value.
