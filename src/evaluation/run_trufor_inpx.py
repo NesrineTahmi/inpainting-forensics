@@ -8,7 +8,7 @@ as compressed NPZ files.
 Run from the project root, for example:
 
     python src/evaluation/run_trufor_inpx.py \
-        --manifest manifests/pscc_source_disjoint_split.csv \
+        --manifest manifests/source_disjoint_split.csv \
         --model-file .local_models/trufor/trufor.pth.tar \
         --splits validation test
 
@@ -30,7 +30,7 @@ from PIL import Image
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 TRUFOR_SOURCE = PROJECT_ROOT / "models" / "trufor" / "test_docker" / "src"
-DEFAULT_MANIFEST = PROJECT_ROOT / "manifests" / "pscc_source_disjoint_split.csv"
+DEFAULT_MANIFEST = PROJECT_ROOT / "manifests" / "source_disjoint_split.csv"
 DEFAULT_MODEL = PROJECT_ROOT / ".local_models" / "trufor" / "trufor.pth.tar"
 DEFAULT_OUTPUT = PROJECT_ROOT / "experiments" / "results" / "trufor"
 
