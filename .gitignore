@@ -12,6 +12,7 @@ __pycache__/
 
 # Model weights and checkpoints
 *.pth
+*.pth.tar
 *.pt
 *.ckpt
 *.safetensors
