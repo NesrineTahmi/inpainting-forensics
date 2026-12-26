@@ -44,6 +44,10 @@ MANIFEST_FIELDS = {
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest", type=Path, required=True)
+    parser.add_argument(
+        "--path-remap", action="append", default=[], metavar="OLD=NEW",
+        help="Rewrite a manifest path prefix for the current machine; may be repeated",
+    )
     parser.add_argument("--model-file", type=Path, required=True,
                         help="Released pretrained TruFor checkpoint")
     parser.add_argument("--output-dir", type=Path, required=True)
@@ -79,13 +83,46 @@ def seed_everything(seed: int) -> None:
         torch.cuda.manual_seed_all(seed)
 
 
-def read_manifest(path: Path) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
+def parse_path_remaps(specs: list[str]) -> list[tuple[Path, Path]]:
+    remaps: list[tuple[Path, Path]] = []
+    for spec in specs:
+        if "=" not in spec:
+            raise ValueError(f"Invalid --path-remap {spec!r}; expected OLD=NEW")
+        old, new = spec.split("=", 1)
+        if not old or not new:
+            raise ValueError(f"Invalid --path-remap {spec!r}; both prefixes are required")
+        remaps.append((Path(old), Path(new)))
+    return remaps
+
+
+def remap_manifest_paths(rows: list[dict[str, str]],
+                         remaps: list[tuple[Path, Path]]) -> int:
+    changed = 0
+    for row in rows:
+        for field in ("real_path", "standard_path", "exchanged_path", "mask_path"):
+            path = Path(row[field])
+            for old, new in remaps:
+                try:
+                    relative = path.relative_to(old)
+                except ValueError:
+                    continue
+                row[field] = str(new / relative)
+                changed += 1
+                break
+    return changed
+
+
+def read_manifest(path: Path, remaps: list[tuple[Path, Path]]) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
     with path.open(newline="", encoding="utf-8") as handle:
         reader = csv.DictReader(handle)
         missing = MANIFEST_FIELDS - set(reader.fieldnames or ())
         if missing:
             raise ValueError(f"Manifest missing columns: {sorted(missing)}")
         rows = list(reader)
+
+    remapped = remap_manifest_paths(rows, remaps)
+    if remaps:
+        print(f"Rebased {remapped} manifest image/mask paths for this machine.")
 
     # Refuse accidental leakage before touching any data.
     source_splits: dict[str, set[str]] = {}
@@ -197,11 +234,12 @@ class InpaintingSamples(Dataset):
                 mask = np.asarray(Image.fromarray(mask).resize((out_w, out_h), Image.Resampling.NEAREST))
 
         image_tensor = torch.from_numpy(rgb.copy()).permute(2, 0, 1).float().div_(256.0)
-        # Original masks are zeros. 255 is reserved for ignored padding.
-        target = torch.from_numpy((mask > 127).astype(np.int64))
-        if sample["image"] and sample["mask"] is not None:
-            # Preserve ignored padding separately from the binary mask.
-            target[torch.from_numpy(mask == 255)] = -1
+        # At this point mask pixels are encoded as 0/1; 255 marks ignored pad.
+        # Do not threshold at 127 here or every foreground pixel becomes zero.
+        target = torch.from_numpy((mask == 1).astype(np.int64))
+        # Preserve ignored padding separately from the binary mask, including
+        # clean original images whose mask starts as all zeros.
+        target[torch.from_numpy(mask == 255)] = -1
         return image_tensor, target
 
 
@@ -352,7 +390,7 @@ def main() -> None:
     if not args.model_file.is_file():
         raise FileNotFoundError(f"Pretrained checkpoint not found: {args.model_file}")
     seed_everything(args.seed)
-    train_rows, val_rows = read_manifest(args.manifest)
+    train_rows, val_rows = read_manifest(args.manifest, parse_path_remaps(args.path_remap))
     if args.limit_train_records:
         train_rows = train_rows[:args.limit_train_records]
     if args.limit_validation_records:
