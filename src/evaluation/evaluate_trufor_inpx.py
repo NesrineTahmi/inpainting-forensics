@@ -1,10 +1,15 @@
-#!/usr/bin/env python3
 """Evaluate saved TruFor INP-X predictions against masks.
 
 Project evaluation protocol: image-level ROC-AUC and classification metrics at
 a fixed/validation-selected score threshold; edited-image mask AP and macro mean
 IoU; and an interior/ring IoU diagnostic. The manifest validation split is used
 for threshold selection, and test is reserved for final reporting.
+
+Note: this is intentionally distinct from the official TruFor ``metrics.py``,
+which excludes a boundary band around the ground truth and takes the maximum
+between F1 and inverse-polarity F1. INP-X masks are exact edit masks with
+verified foreground polarity, so the full-mask AP/IoU protocol is used here
+instead; the interior/ring diagnostic provides the boundary breakdown.
 """
 
 from __future__ import annotations

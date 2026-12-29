@@ -11,7 +11,7 @@ Run from the project root, for example:
         --manifest manifests/source_disjoint_split.csv \
         --model-file .local_models/trufor/trufor.pth.tar \
         --splits validation test
-
+        
 Use --limit-records 3 and a separate --output-dir for a small pilot run.
 """
 
@@ -49,6 +49,10 @@ OUTPUT_FIELDS = (
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST)
+    parser.add_argument(
+        "--path-remap", action="append", default=[], metavar="OLD=NEW",
+        help="Rewrite a manifest path prefix for the current machine; may be repeated",
+    )
     parser.add_argument("--model-file", type=Path, default=DEFAULT_MODEL)
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument(
@@ -78,7 +82,37 @@ def parse_args() -> argparse.Namespace:
     return args
 
 
-def read_manifest(path: Path, splits: set[str], limit: int | None) -> list[dict[str, str]]:
+def parse_path_remaps(specs: list[str]) -> list[tuple[Path, Path]]:
+    remaps: list[tuple[Path, Path]] = []
+    for spec in specs:
+        if "=" not in spec:
+            raise ValueError(f"Invalid --path-remap {spec!r}; expected OLD=NEW")
+        old, new = spec.split("=", 1)
+        if not old or not new:
+            raise ValueError(f"Invalid --path-remap {spec!r}; both prefixes are required")
+        remaps.append((Path(old), Path(new)))
+    return remaps
+
+
+def remap_manifest_paths(rows: list[dict[str, str]],
+                         remaps: list[tuple[Path, Path]]) -> int:
+    changed = 0
+    for row in rows:
+        for column in ("real_path", "standard_path", "exchanged_path", "mask_path"):
+            path = Path(row[column])
+            for old, new in remaps:
+                try:
+                    relative = path.relative_to(old)
+                except ValueError:
+                    continue
+                row[column] = str(new / relative)
+                changed += 1
+                break
+    return changed
+
+
+def read_manifest(path: Path, splits: set[str], limit: int | None,
+                  remaps: list[tuple[Path, Path]] = ()) -> list[dict[str, str]]:
     with path.open(newline="", encoding="utf-8") as handle:
         reader = csv.DictReader(handle)
         missing = set(INPUT_FIELDS) - set(reader.fieldnames or ())
@@ -98,6 +132,10 @@ def read_manifest(path: Path, splits: set[str], limit: int | None) -> list[dict[
 
     if not rows:
         raise ValueError(f"No records found for requested splits: {sorted(splits)}")
+
+    if remaps:
+        changed = remap_manifest_paths(rows, remaps)
+        print(f"Rebased {changed} manifest image/mask paths for this machine.")
 
     for row in rows:
         for column in ("real_path", "standard_path", "exchanged_path"):
@@ -196,7 +234,8 @@ def main() -> None:
             f"{csv_path} already exists. Choose a new --output-dir or pass --overwrite."
         )
 
-    records = read_manifest(manifest_path, set(args.splits), args.limit_records)
+    records = read_manifest(manifest_path, set(args.splits), args.limit_records,
+                            parse_path_remaps(args.path_remap))
     if args.device == "cuda" and not torch.cuda.is_available():
         raise RuntimeError("CUDA was requested, but this PyTorch environment has no CUDA device.")
     device = torch.device(
